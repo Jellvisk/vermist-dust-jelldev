@@ -9,17 +9,17 @@ namespace Content.Client._VDS.Barrier.Pulveris.UI;
 [UsedImplicitly]
 public sealed class PulverisBarrierControllerBoundUserInterface : BoundUserInterface
 {
+    [ViewVariables]
     private PulverisBarrierControllerWindow? _window;
 
-    public PulverisBarrierControllerBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
-    {
-    }
+    public PulverisBarrierControllerBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey) { }
 
     protected override void Open()
     {
         base.Open();
         _window = this.CreateWindow<PulverisBarrierControllerWindow>();
         _window.OnToggleButtonPressed += () => SendMessage(new PulverisBarrierControllerToggleButtonPressedEvent());
+        _window.OnClose += Close;
 
 
         // var canvas = _window.FindControl<SimpleVectorCanvas>("Testy");
@@ -31,6 +31,11 @@ public sealed class PulverisBarrierControllerBoundUserInterface : BoundUserInter
     protected override void UpdateState(BoundUserInterfaceState state)
     {
         base.UpdateState(state);
+
+        if (state is not PulverisBarrierControllerUserInterfaceState current)
+            return;
+
+        _window?.UpdateState(current);
     }
 
 }

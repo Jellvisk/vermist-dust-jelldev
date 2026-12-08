@@ -1,6 +1,6 @@
-using System.Numerics;
+using System.Linq;
+using Content.Client._VDS.UserInterface.Controls.VectorCanvas.Brushes;
 using Robust.Client.Graphics;
-using Robust.Client.UserInterface;
 
 namespace Content.Client._VDS.UserInterface.Controls.VectorCanvas;
 
@@ -69,16 +69,16 @@ public abstract partial class VectorCanvasBrush : IVectorCanvasPainter, IEquatab
     }
 
     /// <inheritdoc/>
-    public abstract void DrawStroke(VectorCanvas canvas, IVectorCanvasSlot element, DrawingHandleScreen handle);
+    public abstract void DrawStroke(VectorCanvas canvas, IVectorCanvasSlot slot, DrawingHandleScreen handle);
 
     /// <inheritdoc/>
     public virtual void DrawStrokes(
         VectorCanvas canvas,
-        IEnumerable<IVectorCanvasSlot> elements,
+        IEnumerable<IVectorCanvasSlot> slots,
         DrawingHandleScreen handle
     )
     {
-        foreach (var element in elements)
+        foreach (var element in slots)
         {
             DrawStroke(canvas, element, handle);
         }
@@ -92,24 +92,40 @@ public abstract partial class VectorCanvasBrushControl : IVectorCanvasBrush, IEq
     [ViewVariables(VVAccess.ReadWrite)]
     public abstract string Key { get; set; }
 
+
+    public abstract HashSet<List<VectorCanvasControlMarker>?> Markers { get; set; }
+
     /// <inheritdoc/>
     public void AddBrush(VectorCanvas canvas)
     {
         canvas.Brushes.Add(this);
     }
 
-    public abstract void AddControl(VectorCanvas canvas, IVectorCanvasSlot element);
+    public abstract void AddControl(VectorCanvas canvas, IVectorCanvasSlot slot);
 
     /// <inheritdoc/>
     public virtual void AddControls(
         VectorCanvas canvas,
-        IEnumerable<IVectorCanvasSlot> elements
+        IEnumerable<IVectorCanvasSlot> slots
     )
     {
-        foreach (var element in elements)
+        foreach (var slot in slots)
         {
-            AddControl(canvas, element);
+            AddControl(canvas, slot);
         }
+    }
+
+    public abstract void UpdateMarker(VectorCanvas canvas, IVectorCanvasSlot slot, VectorCanvasControlMarker marker);
+
+    public virtual void UpdateMarkers(VectorCanvas canvas, IEnumerable<IVectorCanvasSlot> slots, List<VectorCanvasControlMarker> markers)
+    {
+        for (var index = 0; index < markers.Count; index++)
+        {
+            var marker = markers[index];
+            // edge case, we reuse the last slot if index is higher than the amount of slots we're given.
+            UpdateMarker(canvas, slots.ElementAtOrDefault(index) ?? slots.Last(), marker);
+        }
+        canvas.InvalidateArrange();
     }
 
     /// <inheritdoc/>

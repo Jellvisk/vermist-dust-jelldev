@@ -11,9 +11,7 @@ public sealed partial class PulverisBarrierRelaySystem : SharedPulverisBarrierRe
     private EntityQuery<NodeContainerComponent> _nodeContainerQuery;
     private EntityQuery<TimedDespawnComponent> _timedDespawnQuery;
 
-    [Dependency]
-    private readonly SharedAppearanceSystem _appearance = default!;
-
+    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
 
     public override void Initialize()
     {
@@ -38,7 +36,7 @@ public sealed partial class PulverisBarrierRelaySystem : SharedPulverisBarrierRe
         var activatingDirs = ConnectionVisualDir.None;
 
         var node = nodeContainer
-            .Nodes.Values.Select(node => node)
+            .Nodes.Values.Select(static node => node)
             .OfType<DirectionalNode>()
             .FirstOrDefault();
 
@@ -49,12 +47,10 @@ public sealed partial class PulverisBarrierRelaySystem : SharedPulverisBarrierRe
                 if (_timedDespawnQuery.HasComp(ent.Key))
                 {
                     activatingDirs |= ToVisualDirection(ent.Value);
-                    Log.Debug($"setting activation cool state to {activatingDirs}");
                 }
                 else
                 {
                     activeDirs |= ToVisualDirection(ent.Value);
-                    Log.Debug($"setting visual state to {activeDirs}");
                 }
             }
         }

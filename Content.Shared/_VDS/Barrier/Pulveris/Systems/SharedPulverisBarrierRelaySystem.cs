@@ -6,6 +6,8 @@ using Content.Shared._VDS.Physics;
 using Content.Shared.NodeContainer;
 using Content.Shared.Physics;
 using Content.Shared.Power;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Spawners;
@@ -15,33 +17,26 @@ namespace Content.Shared._VDS.Barrier.Pulveris.Systems;
 
 public abstract class SharedPulverisBarrierRelaySystem : EntitySystem
 {
-    [Dependency]
-    private readonly SharedAppearanceSystem _appearance = default!;
-
-    [Dependency]
-    private readonly ReflectiveRaycastSystem _raycastSystem = default!;
-
-    [Dependency]
-    private readonly SharedTransformSystem _transformSystem = default!;
-
-    [Dependency]
-    private readonly SharedMapSystem _mapSystem = default!;
-
-    [Dependency]
-    private readonly SharedNodeContainerSystem _nodeContainerSystem = default!;
-
-    [Dependency]
-    private readonly IMapManager _mapManager = default!;
-
-    [Dependency]
-    private readonly EntityLookupSystem _lookupSystem = default!;
+    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
+    [Dependency] private readonly SharedBatterySystem _batterySystem = default!;
+    [Dependency] private readonly ReflectiveRaycastSystem _raycastSystem = default!;
+    [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
+    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
+    [Dependency] private readonly SharedNodeContainerSystem _nodeContainerSystem = default!;
+    [Dependency] private readonly IMapManager _mapManager = default!;
+    [Dependency] private readonly EntityLookupSystem _lookupSystem = default!;
 
     private EntityQuery<PulverisBarrierComponent> _barrierQuery;
     private EntityQuery<PulverisBarrierRelayComponent> _barrierRelayQuery;
+    private EntityQuery<BatteryComponent> _batteryQuery;
 
     public override void Initialize()
     {
         base.Initialize();
+
+        _barrierQuery = GetEntityQuery<PulverisBarrierComponent>();
+        _barrierRelayQuery = GetEntityQuery<PulverisBarrierRelayComponent>();
+        _batteryQuery = GetEntityQuery<BatteryComponent>();
 
         SubscribeLocalEvent<PulverisBarrierRelayComponent, PowerChangedEvent>(OnPowerChanged);
     }
@@ -49,9 +44,6 @@ public abstract class SharedPulverisBarrierRelaySystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-
-        _barrierQuery = GetEntityQuery<PulverisBarrierComponent>();
-        _barrierRelayQuery = GetEntityQuery<PulverisBarrierRelayComponent>();
     }
 
     private void OnPowerChanged(Entity<PulverisBarrierRelayComponent> ent, ref PowerChangedEvent args)
@@ -186,7 +178,10 @@ public abstract class SharedPulverisBarrierRelaySystem : EntitySystem
         TryUpdateRelayConnection(target.AsNullable());
     }
 
-    public virtual bool TryUpdateRelayConnection(Entity<PulverisBarrierRelayComponent?> relay, AppearanceComponent? appearance = null)
+    public virtual bool TryUpdateRelayConnection(
+        Entity<PulverisBarrierRelayComponent?> relay,
+        AppearanceComponent? appearance = null
+    )
     {
         if (!Resolve(relay.Owner, ref relay.Comp))
             return false;
@@ -199,10 +194,7 @@ public abstract class SharedPulverisBarrierRelaySystem : EntitySystem
         return relay.Comp.Connected;
     }
 
-    protected virtual void PlayAnimation(EntityUid uid, string stateId, string animationKey)
-    {
-
-    }
+    protected virtual void PlayAnimation(EntityUid uid, string stateId, string animationKey) { }
 
     public static ConnectionVisualDir ToVisualDirection(DirectionFlag dir)
     {

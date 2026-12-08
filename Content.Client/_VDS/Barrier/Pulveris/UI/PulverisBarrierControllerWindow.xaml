@@ -1,35 +1,39 @@
 <controls:FancyWindow xmlns="https://spacestation14.io"
                 xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                 xmlns:vds="clr-namespace:Content.Client._VDS.UserInterface.Controls.VectorCanvas"
+                xmlns:style="clr-namespace:Content.Client.Stylesheets"
+                xmlns:system="clr-namespace:System.Runtime"
                 Title="{Loc 'pulveris-barrier-controller-ui-title'}"
                 MinSize="300 300"
-
                 Resizable="True">
     <GridContainer Columns="2">
         <BoxContainer VerticalExpand="True"
-                      HorizontalAlignment="Center"
-                      VerticalAlignment="Center"
-                      Margin="0 10">
-            <Button Name="ToggleButton"
-                    Text="test"></Button>
+                      HorizontalExpand="True"
+                      HorizontalAlignment="Stretch"
+                      Margin="0 0">
+            <vds:VectorCanvas Name="Radar" VerticalExpand="True" HorizontalExpand="True" DesignSize="200 300" FitMode="KeepDesignSize">
+                <vds:VectorCanvas.Slots>
+                    <vds:VectorCanvasPolygon BrushKey="bg" Sizes="1 1" Points="0 0; 200 0; 300 200; 0 200" ScaleType="Fill"/>
+                    <vds:VectorCanvasLine BrushKey="border" FromSize="1 1" ToSize="1 1" From="0 0" Steps="80" To="0 200" ScaleType="Fill"/>
+                    <vds:VectorCanvasLine BrushKey="border" FromSize="1 1" ToSize="1 1" From="0 200" Steps="80" To="200 200" ScaleType="Fill"/>
+                    <vds:VectorCanvasLine BrushKey="border" FromSize="1 1" ToSize="1 1" From="200 200" Steps="80" To="200 0" ScaleType="Fill"/>
+                    <vds:VectorCanvasLine BrushKey="border" FromSize="1 1" ToSize="1 1" From="200 0" Steps="80" To="0 0" ScaleType="Fill"/>
+                </vds:VectorCanvas.Slots>
+                <vds:VectorCanvas.Brushes>
+                    <vds:BrushFill Key="bg" Color="#25252A" Topology="TriangleFan" />
+                    <vds:BrushCircle Key="border" Color="#424665" Filled="True" />
+                </vds:VectorCanvas.Brushes>
+            </vds:VectorCanvas>
         </BoxContainer>
-        <vds:VectorCanvas Name="Testy" VerticalExpand="True" HorizontalExpand="True" MaxSize="500">
-            <vds:VectorCanvas.Vectors>
-                <vds:VectorCanvasPoint Position="100 200"/>
-                <vds:VectorCanvasPoint Position="120 120"/>
-                <vds:VectorCanvasPoint Position="130 120"/>
-                <vds:VectorCanvasLine From="110 50" To="440 100" Steps="48" BrushKey="penis"/>
-                <vds:VectorCanvasLine From="210 50" To="340 310" Steps="10" BrushKey="pober"/>
-                <vds:VectorCanvasLine From="100 140" To="330 300" Steps="2" BrushKey="epic"/>
-                <vds:VectorCanvasPoint Position="200 300" BrushKey="cool"/>
-            </vds:VectorCanvas.Vectors>
-            <vds:VectorCanvas.Brushes>
-                <vds:BrushCircle Key="cool" Color="Red" Radius="50" Filled="False"/>
-                <vds:BrushCircle Key="epic" Color="Blue" Radius="5" Filled="True"/>
-                <vds:BrushStamp Key="penis" TexturePath="/Textures/Objects/Power/AME/ame_jar.rsi/jar.png"/>
-                <vds:BrushControl Key="pober" Size="5 5"/>
-                <vds:BrushCircle Key="pober" Color="Teal" Radius="5" Filled="True"/>
-            </vds:VectorCanvas.Brushes>
-        </vds:VectorCanvas>
+        <BoxContainer VerticalExpand="True"
+                      HorizontalExpand="True"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch">
+            <Button Name="ToggleButton"
+                    VerticalExpand="True"
+                    HorizontalExpand="True"
+                    Text="test"/>
+            <Label Name="LabTest" Text="fuck"/>
+        </BoxContainer>
     </GridContainer>
 </controls:FancyWindow>

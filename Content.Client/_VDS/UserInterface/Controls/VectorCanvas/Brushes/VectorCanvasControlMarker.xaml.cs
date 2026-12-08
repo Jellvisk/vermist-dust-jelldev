@@ -11,12 +11,17 @@ namespace Content.Client._VDS.UserInterface.Controls.VectorCanvas.Brushes;
 /// </summary>
 public sealed class VectorCanvasControlMarker : Container
 {
+    public required int Index { get; init; }
+
     [ViewVariables(VVAccess.ReadWrite)]
     public string Key { get; set; } = "control";
 
-    public Vector2 InitialPixelPosition { get; set; }
+    [ViewVariables(VVAccess.ReadWrite)]
+    public Vector2 CanvasPosition { get; set; }
 
-    public Vector2? CanvasPosition { get; set; }
+    [ViewVariables(VVAccess.ReadWrite)]
+    public Vector2 CanvasSize { get; set; }
+
 
     public VectorCanvasControlMarker()
     {

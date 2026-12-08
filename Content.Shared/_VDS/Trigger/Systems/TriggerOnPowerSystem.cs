@@ -59,18 +59,20 @@ public sealed class TriggerOnPowerSystem : TriggerOnXSystem
         {
             case ITriggerOnPowerComponent.PowerTriggerType.Powered when args.NewState != BatteryState.Empty:
                 Trigger.Trigger(uid, uid, comp.KeyOut);
-                Log.Info("battery trigger powered");
+                Log.Debug("battery trigger powered");
                 break;
             case ITriggerOnPowerComponent.PowerTriggerType.NotPowered when args.NewState == BatteryState.Empty:
                 Trigger.Trigger(uid, uid, comp.KeyOut);
-                Log.Info("battery trigger no power");
+                Log.Debug("battery trigger no power");
                 break;
             case ITriggerOnPowerComponent.PowerTriggerType.Both:
                 if (args.NewState == BatteryState.Neither && args.OldState == BatteryState.Full
                     || args.NewState == BatteryState.Full && args.OldState == BatteryState.Neither)
+                {
                     break;
+                }
                 Trigger.Trigger(uid, uid, comp.KeyOut);
-                Log.Info("battery trigger toggle");
+                Log.Debug("battery trigger toggle");
                 break;
 
         }

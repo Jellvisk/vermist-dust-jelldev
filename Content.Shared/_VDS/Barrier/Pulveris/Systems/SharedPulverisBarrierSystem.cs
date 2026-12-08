@@ -1,6 +1,8 @@
 using System.Linq;
 using Content.Shared.NodeContainer;
 using Content.Shared.Power;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
@@ -8,19 +10,22 @@ namespace Content.Shared._VDS.Barrier.Pulveris.Systems;
 
 public abstract class SharedPulverisBarrierSystem : EntitySystem
 {
-    [Dependency]
-    private readonly INetManager _net = default!;
+    [Dependency] private readonly INetManager _net = default!;
 
-    [Dependency]
-    private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
+
+    [Dependency] private readonly SharedBatterySystem _batterySystem = default!;
+    [Dependency] private readonly SharedNodeContainerSystem _nodeContainerSystem = default!;
 
     private EntityQuery<NodeContainerComponent> _nodeContainerQuery;
+    private EntityQuery<BatteryComponent> _batteryQuery;
 
     public override void Initialize()
     {
         base.Initialize();
 
         _nodeContainerQuery = GetEntityQuery<NodeContainerComponent>();
+        _batteryQuery = GetEntityQuery<BatteryComponent>();
 
         SubscribeLocalEvent<PulverisBarrierComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<PulverisBarrierComponent, AttemptPulverisBarrierDeactivateEvent>(
@@ -33,6 +38,7 @@ public abstract class SharedPulverisBarrierSystem : EntitySystem
         ref AttemptPulverisBarrierDeactivateEvent args
     )
     {
+
         if (args.Cancelled)
             return;
 
@@ -46,19 +52,51 @@ public abstract class SharedPulverisBarrierSystem : EntitySystem
 
         if (!args.Powered)
         {
+            if (TryTransferRelayPower(ent, 0.1f, out var _))
+                return;
+
             var ev = new AttemptPulverisBarrierDeactivateEvent(ent);
             RaiseLocalEvent(ent, ref ev);
         }
     }
 
-    public void ProcessBarrier(Entity<PulverisBarrierComponent> barrier)
+    public bool TryTransferRelayPower(Entity<PulverisBarrierComponent> ent, float percent, out float totalGain)
+    {
+        totalGain = 0f;
+
+        if (ent.Comp.Relays.Count == 0 || !_batteryQuery.TryComp(ent, out var battery))
+            return false;
+
+        var desiredCharge = battery.MaxCharge * percent;
+        var currentCharge = _batterySystem.GetCharge((ent, battery));
+        var deficit = desiredCharge - currentCharge;
+        var amountPerEntity = deficit / ent.Comp.Relays.Count;
+
+        foreach (var relay in ent.Comp.Relays)
+        {
+            if (_batteryQuery.TryComp(relay, out var relayBattery))
+            {
+                var transfer = Math.Min(amountPerEntity, _batterySystem.GetCharge((relay, relayBattery)));
+                _batterySystem.ChangeCharge((relay, relayBattery), -transfer);
+
+                // keep track of how much we gain each loop instead of changing our own charge multiple times.
+                totalGain += transfer;
+            }
+        }
+
+        // only change our charge once.
+        _batterySystem.ChangeCharge((ent, battery), totalGain);
+
+        return totalGain > 0f;
+    }
+
+    public bool ProcessBarrier(Entity<PulverisBarrierComponent> barrier)
     {
         if (BarrierHasValidConnections(barrier))
-            return;
-
-        Log.Debug("kill");
+            return true;
 
         HandleInvalidBarrier(barrier);
+        return false;
     }
 
     public void HandleInvalidBarrier(Entity<PulverisBarrierComponent> barrier)

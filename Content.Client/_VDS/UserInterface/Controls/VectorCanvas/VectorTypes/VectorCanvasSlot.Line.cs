@@ -14,6 +14,9 @@ public sealed partial class VectorCanvasLine : VectorCanvasSlot
     private Vector2 _fromSize;
     private Vector2 _toSize;
 
+    // private Vector2 _fromElasticity;
+    // private Vector2 _toElasticity;
+
     private int _steps;
 
     /// <summary>
@@ -66,28 +69,42 @@ public sealed partial class VectorCanvasLine : VectorCanvasSlot
         set => _steps = value;
     }
 
-    private List<Vector2> GetStepped(Vector2 from, Vector2 to)
+    // [ViewVariables(VVAccess.ReadWrite)]
+    // public Vector2 FromElasticity
+    // {
+    //     get => _fromElasticity;
+    //     set => _fromElasticity = value;
+    // }
+    //
+    // [ViewVariables(VVAccess.ReadWrite)]
+    // public Vector2 ToElasticity
+    // {
+    //     get => _toElasticity;
+    //     set => _toElasticity = value;
+    // }
+
+    private Vector2[] GetStepped(Vector2 from, Vector2 to)
     {
         // not enough steps to divide from just return point A and B.
-        if (Steps <= 2)
+        if (Steps < 2)
             return [from, to];
 
         var result = new List<Vector2>(Steps);
         for (var step = 0f; step < Steps; step++)
         {
-            var percent = step / (Steps - 1);
-            result[(int)step] = Vector2.Lerp(from, to, percent);
+            var percent = step / (Steps - 1f);
+            result.Add(Vector2.Lerp(from, to, percent));
         }
 
-        return result;
+        return [.. result];
     }
 
-    public override List<Vector2> GetSlotPixelPosition()
+    public override Vector2[] InitPixelPosition()
     {
         return GetStepped(From, To);
     }
 
-    public override List<Vector2> GetSlotPixelSize()
+    public override Vector2[] InitPixelSize()
     {
         return GetStepped(FromSize, ToSize);
     }
