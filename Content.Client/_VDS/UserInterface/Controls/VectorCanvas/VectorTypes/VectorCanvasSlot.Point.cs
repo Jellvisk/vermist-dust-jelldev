@@ -24,12 +24,12 @@ public sealed partial class VectorCanvasPoint : VectorCanvasSlot
         set => _size = value;
     }
 
-    public override List<Vector2> GetSlotPixelPosition()
+    public override Vector2[] InitPixelPosition()
     {
         return [Position];
     }
 
-    public override List<Vector2> GetSlotPixelSize()
+    public override Vector2[] InitPixelSize()
     {
         return [Size];
     }

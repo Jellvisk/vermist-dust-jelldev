@@ -12,13 +12,7 @@ public sealed partial class BrushCircle : VectorCanvasBrush
     public override string Key { get; set; } = "circle";
 
     /// <summary>
-    /// The radius of our circle.
-    /// </summary>
-    [ViewVariables(VVAccess.ReadWrite)]
-    public float Radius { get; set; }
-
-    /// <summary>
-    /// The color of our circle.
+    /// The color of our fill.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
     public Color Color { get; set; }
@@ -29,24 +23,25 @@ public sealed partial class BrushCircle : VectorCanvasBrush
     [ViewVariables(VVAccess.ReadWrite)]
     public bool Filled { get; set; }
 
-    public override void DrawStroke(
-        VectorCanvas canvas,
-        IVectorCanvasSlot element,
-        DrawingHandleScreen handle
-    )
+    public override void DrawStroke(VectorCanvas canvas, IVectorCanvasSlot slot, DrawingHandleScreen handle)
     {
-        var pos = element.GetSlotPosition(canvas);
+        var pixelPos = slot.PixelPosition;
 
         // nothing to draw.
-        if (pos.Count < 1)
+        if (pixelPos.Length < 1)
             return;
 
-        for (var count = 0; count < pos.Count; count++)
+        for (var index = 0; index < slot.DataCount; index++)
         {
-            var point = canvas.LocalToPixel(pos[count], canvas.PixelSize);
-            if (point.HasValue)
-                handle.DrawCircle(point.Value, Radius, Color, Filled);
+            var (pos, size) = canvas.ArrangeSlot(
+                slot.PixelPosition[Math.Min(index, slot.PixelPosition.Length - 1)],
+                slot.PixelSize[Math.Min(index, slot.PixelSize.Length - 1)],
+                slot.Scale[Math.Min(index, slot.Scale.Length - 1)],
+                slot.Offset,
+                slot.ScaleType
+            );
+            var radius = float.Hypot(size.X, size.Y);
+            handle.DrawCircle(pos, radius, Color, Filled);
         }
     }
 }
-

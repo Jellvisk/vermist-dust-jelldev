@@ -43,20 +43,18 @@ public sealed class PulverisBarrierSystem : SharedPulverisBarrierSystem
 
         Log.Debug(ToPrettyString(barrier));
 
-        if (
-            !nodeContainer
-                .Nodes.Values.Select(node => node)
+        if (!nodeContainer
+                .Nodes.Values.Select(static node => node)
                 .OfType<DirectionalNode>()
-                .TryFirstOrDefault(out var dirNode)
-        )
+                .TryFirstOrDefault(out var dirNode))
         {
-            Log.Debug("fuing null");
+            Log.Debug($"{ToPrettyString(barrier)} has no {typeof(DirectionalNode)} found.");
             return false;
         }
 
         if (dirNode.ConnectedDirections == null || dirNode.ConnectedDirections.Count == 0)
         {
-            Log.Debug("fuck meeeee");
+            Log.Debug($"{ToPrettyString(barrier)} has no connections.");
             return false;
         }
 
@@ -75,13 +73,13 @@ public sealed class PulverisBarrierSystem : SharedPulverisBarrierSystem
         // do our directions match?
         if ((connectedDirs & ~openDirs) != 0)
         {
-            Log.Debug("contains bad direction");
+            Log.Debug($"{ToPrettyString(barrier)} does not have matching directionsn");
             return false;
         }
 
         if (connectedCount < barrier.Comp.MinimumConnections || connectedCount > barrier.Comp.MaximumConnections)
         {
-            Log.Debug($"too many or too little connections: {connectedCount}");
+            Log.Debug($"{ToPrettyString(barrier)} has too many or too little connections: min: {barrier.Comp.MinimumConnections}, max: {barrier.Comp.MaximumConnections}, connections: {connectedCount}");
             return false;
         }
 

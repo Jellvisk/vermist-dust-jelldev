@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._VDS.Barrier.Pulveris.Systems;
 using Content.Server.NodeContainer.NodeGroups;
 using Content.Shared._VDS.Barrier;
 using Content.Shared._VDS.Barrier.Pulveris.Components;
@@ -12,8 +13,7 @@ namespace Content.Server._VDS.Barrier.Pulveris;
 [NodeGroup(NodeGroupID.PulverisBarrier)]
 public sealed class PulverisBarrierNodeGroup : BaseNodeGroup
 {
-    [Dependency]
-    private readonly IEntityManager _entMan = default!;
+    [Dependency] private readonly IEntityManager _entMan = default!;
 
     private EntityQuery<PulverisBarrierComponent> _barrierQuery;
     private EntityQuery<TimedDespawnComponent> _timedDespawnQuery;
@@ -51,6 +51,7 @@ public sealed class PulverisBarrierNodeGroup : BaseNodeGroup
     public override void Initialize(Node sourceNode, IEntityManager entMan)
     {
         base.Initialize(sourceNode, entMan);
+
         _barrierQuery = entMan.GetEntityQuery<PulverisBarrierComponent>();
         _timedDespawnQuery = entMan.GetEntityQuery<TimedDespawnComponent>();
         _barrierControllerQuery = entMan.GetEntityQuery<PulverisBarrierControllerComponent>();
@@ -63,17 +64,26 @@ public sealed class PulverisBarrierNodeGroup : BaseNodeGroup
         base.LoadNodes(groupNodes);
         var pulverisBarrierSys = _entMan.System<SharedPulverisBarrierSystem>();
         var pulverisBarrierRelaySys = _entMan.System<SharedPulverisBarrierRelaySystem>();
+        var pulverisBarrierControllerSys = _entMan.System<SharedPulverisBarrierControllerSystem>();
+
+        // clear cache
+        Relays = [];
+        Barriers = [];
+        Controllers = [];
+
 
         // add all nodes to cache. we'll further process them later.
         foreach (var node in groupNodes)
         {
-            // if (AlreadyAdded(node.Owner))
-            //     continue;
-
             if (_barrierRelayQuery.TryGetComponent(node.Owner, out var relayComp) && relayComp.Valid)
             {
                 Relays.Add(node.Owner);
                 pulverisBarrierRelaySys.ProcessRelay((node.Owner, relayComp));
+            }
+
+            if (_barrierControllerQuery.TryGetComponent(node.Owner, out var controllerComp))
+            {
+                Controllers.Add(node.Owner);
             }
 
             if (_barrierQuery.TryGetComponent(node.Owner, out var barrierComp))
@@ -89,12 +99,20 @@ public sealed class PulverisBarrierNodeGroup : BaseNodeGroup
                 // this is why we need to do two loops
                 pulverisBarrierSys.TryUpdateBarrierRelayOwners((node.Owner, barrierComp), Relays);
 
-                pulverisBarrierSys.ProcessBarrier((node.Owner, barrierComp));
+                if (!pulverisBarrierSys.ProcessBarrier((node.Owner, barrierComp)))
+                {
+                    Barriers.Remove(node.Owner);
+                }
             }
 
             if (_barrierRelayQuery.TryGetComponent(node.Owner, out var relayComponent))
             {
                 pulverisBarrierRelaySys.ProcessRelay((node.Owner, relayComponent));
+            }
+
+            if (_barrierControllerQuery.TryGetComponent(node.Owner, out var controllerComponent))
+            {
+                pulverisBarrierControllerSys.SetData((node.Owner, controllerComponent), Barriers, Relays);
             }
         }
     }

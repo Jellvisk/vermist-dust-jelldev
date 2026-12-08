@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client._VDS.UserInterface.Controls.VectorCanvas.Brushes;
 using Robust.Client.Graphics;
@@ -12,28 +13,43 @@ public sealed partial class BrushControl : VectorCanvasBrushControl
     [ViewVariables(VVAccess.ReadWrite)]
     public override string Key { get; set; } = "control";
 
-    [ViewVariables(VVAccess.ReadWrite)]
-    public Vector2 Size { get; set; } = new(10f, 10f);
+    public override HashSet<List<VectorCanvasControlMarker>?> Markers { get; set; } = [];
 
-    public override void AddControl(VectorCanvas canvas, IVectorCanvasSlot element)
+    public override void AddControl(VectorCanvas canvas, IVectorCanvasSlot slot)
     {
-        var pos = element.GetSlotPosition(canvas);
+        var pixelPos = slot.PixelPosition;
 
-        if (pos.Count < 1)
+        if (pixelPos.Length < 1)
             return;
 
-        for (var count = 0; count < pos.Count; count++)
+        var index = 0;
+        var slotMarkers = new List<VectorCanvasControlMarker>(pixelPos.Length);
+        foreach (var point in pixelPos)
         {
             var marker = new VectorCanvasControlMarker
             {
+                Index = index,
                 Key = Key,
-                SetSize = Size,
-                InitialPixelPosition = pos[count],
-                CanvasPosition = canvas.PixelToLocal(pos[count])
+                SetSize = slot.PixelSize[index],
             };
+            slotMarkers.Add(marker);
             canvas.AddChild(marker);
-            // TODO: set position properly inside VectorCanvas.. how???
-
+            index++;
         }
+        Markers.Add(slotMarkers);
+    }
+
+    public override void UpdateMarker(VectorCanvas canvas, IVectorCanvasSlot slot, VectorCanvasControlMarker marker)
+    {
+        var (pos, size) = canvas.ArrangeSlot(
+            slot.PixelPosition[marker.Index],
+            slot.PixelSize[marker.Index],
+            slot.Scale[marker.Index],
+            slot.Offset,
+            slot.ScaleType
+        );
+
+        marker.CanvasPosition = pos;
+        marker.CanvasSize = size;
     }
 }

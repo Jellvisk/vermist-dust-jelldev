@@ -23,19 +23,26 @@ public sealed partial class BrushStamp : VectorCanvasBrush
     [ViewVariables(VVAccess.ReadWrite)]
     public Color? Color { get; set; }
 
-    public override void DrawStroke(VectorCanvas canvas, IVectorCanvasSlot element, DrawingHandleScreen handle)
+    public override void DrawStroke(VectorCanvas canvas, IVectorCanvasSlot slot, DrawingHandleScreen handle)
     {
-        var pos = element.GetSlotPosition(canvas);
+        var pixelPos = slot.PixelPosition;
         var texture = canvas.GetTexture(TexturePath);
 
-        if (pos.Count < 1)
+        if (pixelPos.Length < 1)
             return;
 
-        for (var count = 0; count < pos.Count; count++)
+        for (var index = 0; index < slot.DataCount; index++)
         {
-            var point = canvas.LocalToPixel(pos[count], canvas.PixelSize);
-            if (point.HasValue)
-                handle.DrawTexture(texture, point.Value, Color);
+            var (pos, size) = canvas.ArrangeSlot(
+                slot.PixelPosition[Math.Min(index, slot.PixelPosition.Length - 1)],
+                slot.PixelSize[Math.Min(index, slot.PixelSize.Length - 1)],
+                slot.Scale[Math.Min(index, slot.Scale.Length - 1)],
+                slot.Offset,
+                slot.ScaleType
+            );
+
+            // TODO: size
+            handle.DrawTexture(texture, pos, Color);
         }
     }
 }
